@@ -1,4 +1,4 @@
-import { sql, session } from "@elements/app";
+import { session, db } from "@elements/app";
 import type { Category } from "#app/shared/services/forecast";
 
 export interface Fixture {
@@ -13,21 +13,17 @@ export interface Fixture {
 }
 
 function user(email: string, name: string, role: "rep" | "manager"): string {
-  return sql<{ id: string }>(
-    `insert into users (email, name, role, passwordHash)
+  return db.query<{ id: string }>`insert into users (email, name, role, passwordHash)
           values (${email}, ${name}, ${role}::userRole, crypt('forecast', genSalt('bf', 4)))
-       returning id`,
-  ).firstOrThrow().id;
+       returning id`.firstOrThrow().id;
 }
 
 export function deal(repId: string, amount: number, stage: string, category: Category, day = 30): string {
-  return sql<{ id: string }>(
-    `insert into deals (repId, account, name, amount, stageId, closeDate, category)
+  return db.query<{ id: string }>`insert into deals (repId, account, name, amount, stageId, closeDate, category)
           select ${repId}, 'Acme', 'Expansion', ${amount}, id,
                  date_trunc('quarter', current_date)::date + ${day}::int, ${category}::forecastCategory
             from stages where name = ${stage}
-       returning id`,
-  ).firstOrThrow().id;
+       returning id`.firstOrThrow().id;
 }
 
 /** One manager, two reps with quotas, one deal each, in the current quarter. */
@@ -39,9 +35,9 @@ export function seedTeam(): Fixture {
   let managerId = user(managerEmail, "Boss", "manager");
   let repId = user(repEmail, "Ada Rep", "rep");
   let otherRepId = user(`bo.${suffix}@test.dev`, "Bo Rep", "rep");
-  let quarter = sql<{ q: string }>(`select date_trunc('quarter', current_date)::date::text as q`).firstOrThrow().q;
+  let quarter = db.query<{ q: string }>`select date_trunc('quarter', current_date)::date::text as q`.firstOrThrow().q;
 
-  sql(`insert into quotas (repId, quarter, amount) values (${repId}, ${quarter}::date, 100000), (${otherRepId}, ${quarter}::date, 200000)`);
+  db.query`insert into quotas (repId, quarter, amount) values (${repId}, ${quarter}::date, 100000), (${otherRepId}, ${quarter}::date, 200000)`;
 
   return {
     managerId,

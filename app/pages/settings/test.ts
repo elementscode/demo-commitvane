@@ -1,4 +1,4 @@
-import { test, equal, sql } from "@elements/app";
+import { test, equal, db } from "@elements/app";
 import { seedTeam, loginAs, thrown } from "#app/shared/test-fixtures";
 import { setQuota, setProbability, fetchSettings } from "./services";
 
@@ -12,7 +12,7 @@ test("settings", () => {
     setQuota(f.repId, next, 120000);
     setQuota(f.repId, next, "125,000");
 
-    let rows = sql<{ amount: number }>(`select amount from quotas where repId = ${f.repId} and quarter = ${next}::date`).all();
+    let rows = db.query<{ amount: number }>`select amount from quotas where repId = ${f.repId} and quarter = ${next}::date`.all();
     equal(rows.map((r) => r.amount), [125000]);
     equal(fetchSettings(next).quotas.find((q) => q.repId === f.repId)?.amount, 125000);
   });

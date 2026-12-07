@@ -1,4 +1,4 @@
-import { Channel, sql } from "@elements/app";
+import { Channel, db } from "@elements/app";
 
 export type Category = "pipeline" | "bestCase" | "commit" | "closed";
 
@@ -33,12 +33,10 @@ export interface RepNumbers {
  * started, so the forecast stays on it until a manager sets the next one.
  */
 export function activeQuarter(): string {
-  return sql<{ quarter: string }>(
-    `select coalesce(
+  return db.query<{ quarter: string }>`select coalesce(
        (select max(quarter) from quotas where quarter <= current_date),
        date_trunc('quarter', current_date)::date
-     )::text as quarter`,
-  ).firstOrThrow().quarter;
+     )::text as quarter`.firstOrThrow().quarter;
 }
 
 /**
@@ -47,8 +45,7 @@ export function activeQuarter(): string {
  * closed deal counts in full.
  */
 export function repNumbers(quarter: string, repId: string | null = null): RepNumbers[] {
-  return sql<RepNumbers>(
-    `select u.id as repId,
+  return db.query<RepNumbers>`select u.id as repId,
             u.name,
             coalesce(q.amount, 0) as quota,
             coalesce(sum(d.amount) filter (where d.category = 'closed'), 0)::int as closed,
@@ -76,6 +73,5 @@ export function repNumbers(quarter: string, repId: string | null = null): RepNum
       where u.role = 'rep'
         and (${repId}::uuid is null or u.id = ${repId}::uuid)
       group by u.id, u.name, q.amount, c.commitAmount, c.bestCaseAmount, c.createdAt
-      order by u.name`,
-  ).all();
+      order by u.name`.all();
 }

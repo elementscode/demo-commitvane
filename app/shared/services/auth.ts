@@ -1,4 +1,4 @@
-import { sql, session, AuthError, ForbiddenError } from "@elements/app";
+import { session, AuthError, ForbiddenError, db } from "@elements/app";
 
 export type Role = "rep" | "manager";
 
@@ -17,11 +17,9 @@ export function signin(email: string, password: string): Role {
     throw new AuthError("enter your email and password");
   }
 
-  let user = sql<User>(
-    `select id, email, name, role from users
+  let user = db.query<User>`select id, email, name, role from users
      where email = ${address}
-       and passwordHash = crypt(${password}, passwordHash)`,
-  ).first();
+       and passwordHash = crypt(${password}, passwordHash)`.first();
 
   if (!user) {
     throw new AuthError("invalid email or password");
@@ -48,9 +46,7 @@ export function homeFor(role: Role): string {
 export function currentUserOrThrow(role?: Role): User {
   session.isLoggedInOrThrow();
 
-  let user = sql<User>(
-    `select id, email, name, role from users where id = ${session.getOrThrow("userId")}`,
-  ).first();
+  let user = db.query<User>`select id, email, name, role from users where id = ${session.getOrThrow("userId")}`.first();
 
   if (!user) {
     throw new AuthError("sign in again");

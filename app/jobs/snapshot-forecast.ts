@@ -1,4 +1,4 @@
-import { Job, sql, tx } from "@elements/app";
+import { Job, db } from "@elements/app";
 import { activeQuarter, repNumbers, forecastChannel } from "#app/shared/services/forecast";
 
 export interface SnapshotForecastJobFields {}
@@ -13,10 +13,9 @@ export class SnapshotForecastJob extends Job<SnapshotForecastJobFields> {
     let quarter = activeQuarter();
     let reps = repNumbers(quarter);
 
-    tx(() => {
+    db.tx(() => {
       for (let r of reps) {
-        sql(
-          `insert into snapshots (repId, quarter, weekOf, quota, closedAmount, commitAmount,
+        db.query`insert into snapshots (repId, quarter, weekOf, quota, closedAmount, commitAmount,
                                   bestCaseAmount, pipelineAmount, weightedAmount, callCommit,
                                   callBestCase)
                 values (${r.repId}, ${quarter}::date, date_trunc('week', current_date)::date, ${r.quota},
@@ -31,8 +30,7 @@ export class SnapshotForecastJob extends Job<SnapshotForecastJobFields> {
                     pipelineAmount = excluded.pipelineAmount,
                     weightedAmount = excluded.weightedAmount,
                     callCommit = excluded.callCommit,
-                    callBestCase = excluded.callBestCase`,
-        );
+                    callBestCase = excluded.callBestCase`;
       }
     });
 

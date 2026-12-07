@@ -1,4 +1,4 @@
-import { sql, ValidationError, NotFoundError } from "@elements/app";
+import { ValidationError, NotFoundError, db } from "@elements/app";
 import { currentUserOrThrow } from "#app/shared/services/auth";
 import { activeQuarter, forecastChannel } from "#app/shared/services/forecast";
 
@@ -32,10 +32,8 @@ function isQuarter(q: string): boolean {
 
 /** The active quarter and the two after it, so next quarter's quotas can go in early. */
 function quarterChoices(active: string): string[] {
-  return sql<{ quarter: string }>(
-    `select (${active}::date + (n * interval '3 months'))::date::text as quarter
-       from generate_series(0, 2) n`,
-  ).all().map((r) => r.quarter);
+  return db.query<{ quarter: string }>`select (${active}::date + (n * interval '3 months'))::date::text as quarter
+       from generate_series(0, 2) n`.all().map((r) => r.quarter);
 }
 
 export function loadSettings(requested?: string): Settings {
@@ -46,15 +44,13 @@ export function loadSettings(requested?: string): Settings {
     throw new ValidationError("unknown quarter");
   }
 
-  let quotas = sql<QuotaRow>(
-    `select u.id as id, u.id as repId, u.name, coalesce(q.amount, 0) as amount
+  let quotas = db.query<QuotaRow>`select u.id as id, u.id as repId, u.name, coalesce(q.amount, 0) as amount
        from users u
        left join quotas q on q.repId = u.id and q.quarter = ${quarter}::date
       where u.role = 'rep'
-      order by u.name`,
-  ).all();
+      order by u.name`.all();
 
-  let stages = sql<StageRow>(`select id, name, probability from stages order by position`).all();
+  let stages = db.query<StageRow>`select id, name, probability from stages order by position`.all();
 
   return { quarter, quarters: quarterChoices(active), quotas, stages };
 }
@@ -85,17 +81,15 @@ export function setQuota(repId: string, quarter: string, amount: number | string
 
   let dollars = wholeNumber(amount, "quota");
 
-  let rep = sql(`select 1 from users where id = ${repId} and role = 'rep'`).first();
+  let rep = db.query`select 1 from users where id = ${repId} and role = 'rep'`.first();
 
   if (!rep) {
     throw new NotFoundError("rep not found");
   }
 
-  sql(
-    `insert into quotas (repId, quarter, amount)
+  db.query`insert into quotas (repId, quarter, amount)
           values (${repId}, ${quarter}::date, ${dollars})
-     on conflict (repId, quarter) do update set amount = excluded.amount`,
-  );
+     on conflict (repId, quarter) do update set amount = excluded.amount`;
 
   forecastChannel.notify({ repId, kind: "quota" });
 }
@@ -110,7 +104,7 @@ export function setProbability(stageId: string, probability: number | string) {
     throw new ValidationError("probability can't be over 100%");
   }
 
-  let updated = sql(`update stages set probability = ${pct} where id = ${stageId} returning id`).first();
+  let updated = db.query`update stages set probability = ${pct} where id = ${stageId} returning id`.first();
 
   if (!updated) {
     throw new NotFoundError("stage not found");

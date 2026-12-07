@@ -1,4 +1,4 @@
-import { sql, ValidationError } from "@elements/app";
+import { ValidationError, db } from "@elements/app";
 import { currentUserOrThrow } from "#app/shared/services/auth";
 import { activeQuarter, repNumbers, RepNumbers } from "#app/shared/services/forecast";
 import type { Totals } from "#app/shared/templates/stats/template";
@@ -50,8 +50,7 @@ function teamTotals(reps: RepNumbers[]): Dashboard["team"] {
 
 /** Closed won to date at the end of each week of the quarter; null for weeks not yet reached. */
 function weeklyClosed(quarter: string): WeekClosed[] {
-  return sql<WeekClosed>(
-    `select w::date::text as weekOf,
+  return db.query<WeekClosed>`select w::date::text as weekOf,
             case when w::date > current_date then null else (
               select coalesce(sum(amount), 0)::int
                 from deals
@@ -64,21 +63,18 @@ function weeklyClosed(quarter: string): WeekClosed[] {
               ${quarter}::date + interval '3 months' - interval '1 day',
               interval '1 week'
             ) w
-      order by w`,
-  ).all();
+      order by w`.all();
 }
 
 /** Team commit from Monday snapshots, then where it stands right now. */
 function commitTrend(quarter: string, team: Dashboard["team"]): TrendPoint[] {
-  let weeks = sql<{ weekOf: string; forecastCommit: number; calledCommit: number | null }>(
-    `select weekOf::text as weekOf,
+  let weeks = db.query<{ weekOf: string; forecastCommit: number; calledCommit: number | null }>`select weekOf::text as weekOf,
             sum(closedAmount + commitAmount)::int as forecastCommit,
             sum(callCommit)::int as calledCommit
        from snapshots
       where quarter = ${quarter}::date
       group by weekOf
-      order by weekOf`,
-  ).all();
+      order by weekOf`.all();
 
   let points: TrendPoint[] = weeks.map((w) => ({
     label: w.weekOf,
@@ -104,12 +100,10 @@ export function loadDashboard(requested?: string): Dashboard {
     throw new ValidationError("unknown quarter");
   }
 
-  let quarters = sql<{ quarter: string }>(
-    `select quarter::text as quarter from quotas
+  let quarters = db.query<{ quarter: string }>`select quarter::text as quarter from quotas
       union
      select quarter::text from snapshots
-      order by quarter desc`,
-  ).all().map((q) => q.quarter);
+      order by quarter desc`.all().map((q) => q.quarter);
 
   let reps = repNumbers(quarter);
   let team = teamTotals(reps);

@@ -1,4 +1,4 @@
-import { sql, ValidationError, NotFoundError } from "@elements/app";
+import { ValidationError, NotFoundError, db } from "@elements/app";
 import { currentUserOrThrow } from "#app/shared/services/auth";
 import { activeQuarter, repNumbers, forecastChannel, RepNumbers, Category } from "#app/shared/services/forecast";
 
@@ -29,8 +29,7 @@ export interface RepForecast {
 const CATEGORY_VALUES: Category[] = ["pipeline", "bestCase", "commit", "closed"];
 
 function dealsFor(repId: string, where: string, quarter: string): Deal[] {
-  return sql<Deal>(
-    `select d.id, d.account, d.name, d.amount, s.name as stage, s.probability,
+  return db.query<Deal>`select d.id, d.account, d.name, d.amount, s.name as stage, s.probability,
             d.closeDate::text as closeDate, d.category
        from deals d
        join stages s on s.id = d.stageId
@@ -39,17 +38,14 @@ function dealsFor(repId: string, where: string, quarter: string): Deal[] {
              or ${where} = 'closed' and d.category = 'closed'
                 and d.closeDate >= ${quarter}::date
                 and d.closeDate < ${quarter}::date + interval '3 months')
-      order by d.closeDate, d.amount desc`,
-  ).all();
+      order by d.closeDate, d.amount desc`.all();
 }
 
 export function loadForecast(repId: string): RepForecast {
   let quarter = activeQuarter();
   let [numbers] = repNumbers(quarter, repId);
 
-  let { quarterEnd } = sql<{ quarterEnd: string }>(
-    `select (${quarter}::date + interval '3 months' - interval '1 day')::date::text as quarterEnd`,
-  ).firstOrThrow();
+  let { quarterEnd } = db.query<{ quarterEnd: string }>`select (${quarter}::date + interval '3 months' - interval '1 day')::date::text as quarterEnd`.firstOrThrow();
 
   return {
     quarter,
@@ -93,8 +89,7 @@ export function updateDeal(id: string, amount: number | string, closeDate: strin
     throw new ValidationError("pick a forecast category");
   }
 
-  let updated = sql(
-    `update deals d
+  let updated = db.query`update deals d
         set amount = ${dollars},
             closeDate = ${closeDate}::date,
             category = ${category}::forecastCategory,
@@ -104,8 +99,7 @@ export function updateDeal(id: string, amount: number | string, closeDate: strin
               else d.stageId
             end
       where d.id = ${id} and d.repId = ${rep.id}
-      returning d.id`,
-  ).first();
+      returning d.id`.first();
 
   if (!updated) {
     throw new NotFoundError("deal not found");
@@ -128,10 +122,8 @@ export function submitCall(form: CallForm): RepForecast {
 
   let quarter = activeQuarter();
 
-  sql(
-    `insert into calls (repId, quarter, commitAmount, bestCaseAmount)
-          values (${rep.id}, ${quarter}::date, ${commit}, ${bestCase})`,
-  );
+  db.query`insert into calls (repId, quarter, commitAmount, bestCaseAmount)
+          values (${rep.id}, ${quarter}::date, ${commit}, ${bestCase})`;
 
   forecastChannel.notify({ repId: rep.id, kind: "call" });
 

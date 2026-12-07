@@ -1,4 +1,4 @@
-import { test, equal, assert, sql } from "@elements/app";
+import { test, equal, assert, db } from "@elements/app";
 import { seedTeam, loginAs, thrown } from "#app/shared/test-fixtures";
 import { updateDeal, submitCall, fetchForecast } from "./services";
 
@@ -16,7 +16,7 @@ test("deals", () => {
 
   test("closing a deal moves it to closed won", () => {
     loginAs(f.repId, "rep");
-    let closeDate = sql<{ d: string }>(`select closeDate::text as d from deals where id = ${f.dealId}`).firstOrThrow().d;
+    let closeDate = db.query<{ d: string }>`select closeDate::text as d from deals where id = ${f.dealId}`.firstOrThrow().d;
     let forecast = updateDeal(f.dealId, "55,000", closeDate, "closed");
 
     equal(forecast.open.length, 0);
@@ -26,7 +26,7 @@ test("deals", () => {
 
   test("reopening a closed deal leaves closed won", () => {
     loginAs(f.repId, "rep");
-    let closeDate = sql<{ d: string }>(`select closeDate::text as d from deals where id = ${f.dealId}`).firstOrThrow().d;
+    let closeDate = db.query<{ d: string }>`select closeDate::text as d from deals where id = ${f.dealId}`.firstOrThrow().d;
     updateDeal(f.dealId, 50000, closeDate, "closed");
     let forecast = updateDeal(f.dealId, 50000, closeDate, "commit");
 
