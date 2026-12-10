@@ -1,12 +1,10 @@
 ![Sales forecasts with live pipeline charts, built by Claude Code on Elements: the manager dashboard with quota, closed won, commit, best case, pipeline and weighted tiles, closed won against quota by week, and the team commit week over week against the called commit.](https://elements.dev/demos/01a0f3a0-0fbf-7be6-a019-a2b92ce0ed93/poster?v=48a3915ffb40)
 
-# Sales forecasts with live pipeline charts, built by Claude Code on Elements
+# Build your own sales forecasting app
 
-> Commitvane is a full-stack app built with Claude Code on Elements.
+This repo is a finished sales forecasting app, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Reps update deals and submit weekly calls. Managers track commit, best case and weighted pipeline against quota in live charts.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f3a0-0fbf-7be6-a019-a2b92ce0ed93) has the prompt that built this app.
+Reps update deals and submit weekly calls. Managers track commit, best case and weighted pipeline against quota in live charts. The [demo page](https://elements.dev/demos/01a0f3a0-0fbf-7be6-a019-a2b92ce0ed93) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
